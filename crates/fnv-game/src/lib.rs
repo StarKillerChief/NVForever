@@ -69,6 +69,8 @@ mod combat_style_session_tests;
 #[path = "../tests/common/mod.rs"]
 mod common;
 #[cfg(test)]
+mod achievements_tests;
+#[cfg(test)]
 mod faction_modifier_tests;
 #[cfg(test)]
 mod extender_ctda_tests;

@@ -133,4 +133,4 @@ challenge-type headline and the original's grouping by type.
 - Type 7 (use a skill): in no master.
 - The original's sound for a completion (none found by name) [observed: no file or form
   named for challenges].
-- Achievements (AddAchievement) stay a stub.
+- Achievements (AddAchievement): unlocked on Steam, docs/spec-notes/steam-achievements.md.

@@ -166,8 +166,28 @@ pub fn add_achievement(g: &mut Game, _ctx: &Ctx, a: &Args) -> Result<Value, Stri
     if g.coop_replaying {
         return none();
     }
-    g.player.achievements.insert(a.int(0)?);
+    let n = a.int(0)?;
+    g.player.achievements.insert(n);
+    // For the engine to unlock on Steam (docs/spec-notes/steam-achievements.md §4.3): every
+    // call, a number given again too; the engine sends each once per run.
+    g.achievements_out.push(n);
     none()
+}
+
+impl Game<'_> {
+    /// The achievements to unlock since the last call (docs/spec-notes/steam-achievements.md
+    /// §4): those scripts gave, and with `with_loaded` those the loaded save already held. The
+    /// save's are handed over once either way: taken without `with_loaded`, they are dropped
+    /// (§4.4: a loaded save gives nothing by default).
+    pub fn take_achievements(&mut self, with_loaded: bool) -> Vec<i32> {
+        let loaded = std::mem::take(&mut self.achievements_loaded);
+        let given = std::mem::take(&mut self.achievements_out);
+        if with_loaded {
+            loaded.into_iter().chain(given).collect()
+        } else {
+            given
+        }
+    }
 }
 
 /// The seven control groups: movement, Pip-Boy, fighting, POV, looking, rollover text,

@@ -2112,6 +2112,12 @@ pub struct Game<'a> {
     /// Claimed stages are being replayed (`Game::replay_claims`): rewards to the player
     /// are muted.
     pub coop_replaying: bool,
+    /// The `AddAchievement` numbers scripts gave since the engine last took them
+    /// ([`Game::take_achievements`], docs/spec-notes/steam-achievements.md §4). Not saved.
+    pub achievements_out: Vec<i32>,
+    /// The achievements the loaded save already held, until the engine takes them
+    /// ([`Game::take_achievements`]); empty for a new game. Not saved.
+    pub achievements_loaded: Vec<i32>,
     /// How many SayTo lines deep the replay is (`Game::coop_replay_say_to`). Not saved.
     pub coop_replay_depth: u8,
     /// Which characters were there for each stage the host set (`crate::coop_joint`).
@@ -3444,6 +3450,8 @@ impl<'a> Game<'a> {
             coop_joint_out: Vec::new(),
             coop_line: None,
             coop_replaying: false,
+            achievements_out: Vec::new(),
+            achievements_loaded: Vec::new(),
             coop_replay_depth: 0,
             coop_presence: Default::default(),
             coop_party: Default::default(),
@@ -8945,6 +8953,8 @@ impl<'a> Game<'a> {
         g.extra = ExtraState { refs: s.extra.clone(), ..ExtraState::default() };
         g.stand_everyone_up();
         g.player = s.player.clone();
+        // Held apart from what scripts give after the load (steam-achievements.md §4.4).
+        g.achievements_loaded = g.player.achievements.iter().copied().collect();
         // The world does not save the level it rolls at.
         g.sync_player_level();
         g.form_lists = s.form_lists.clone();
