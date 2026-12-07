@@ -2118,6 +2118,9 @@ pub struct Game<'a> {
     /// The achievements the loaded save already held, until the engine takes them
     /// ([`Game::take_achievements`]); empty for a new game. Not saved.
     pub achievements_loaded: Vec<i32>,
+    /// The `AddAchievement` numbers scripts gave while this game was a co-op guest, kept
+    /// apart until the engine takes them ([`Game::take_achievements`], §4.10). Not saved.
+    pub achievements_guest: Vec<i32>,
     /// How many SayTo lines deep the replay is (`Game::coop_replay_say_to`). Not saved.
     pub coop_replay_depth: u8,
     /// Which characters were there for each stage the host set (`crate::coop_joint`).
@@ -3452,6 +3455,7 @@ impl<'a> Game<'a> {
             coop_replaying: false,
             achievements_out: Vec::new(),
             achievements_loaded: Vec::new(),
+            achievements_guest: Vec::new(),
             coop_replay_depth: 0,
             coop_presence: Default::default(),
             coop_party: Default::default(),

@@ -391,7 +391,7 @@ fn allowed_row(key: &str) -> bool {
     // actions do not represent editable Android INI settings. Split screen
     // (`split-layout`) shares a desktop screen between two windows: desktop only.
     !matches!(key, "monitor" | "resolution" | "borderless" | "split-layout" | "dlss-model" | "frame-generation-frames"
-        | "send-reports" | "reports-delete" | "steam-achievements" | "steam-achievements-from-saves" | "touch-layout-editor-v1" | "touch-practice-v1"
+        | "send-reports" | "reports-delete" | "steam-achievements" | "steam-achievements-from-saves" | "steam-achievements-as-guest" | "touch-layout-editor-v1" | "touch-practice-v1"
         | "touch-tray-editor-v1" | "mobile-thermal-status")
 }
 

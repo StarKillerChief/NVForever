@@ -169,27 +169,37 @@ pub fn add_achievement(g: &mut Game, _ctx: &Ctx, a: &Args) -> Result<Value, Stri
     let n = a.int(0)?;
     g.player.achievements.insert(n);
     // For the engine to unlock on Steam (docs/spec-notes/steam-achievements.md §4.3), each
-    // number once until the engine takes them. Not while this game is a co-op guest: the
+    // number once until the engine takes them. While this game is a co-op guest, apart: the
     // world and its scripts are the host's, which the host can change (§4.10).
-    if !g.coop_guest && !g.achievements_out.contains(&n) {
-        g.achievements_out.push(n);
+    let out = if g.coop_guest { &mut g.achievements_guest } else { &mut g.achievements_out };
+    if !out.contains(&n) {
+        out.push(n);
     }
     none()
 }
 
+/// Which achievements besides the player's own play [`Game::take_achievements`] gives
+/// (docs/spec-notes/steam-achievements.md §4.4, §4.10).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct AchievementSources {
+    /// Those the loaded save already held.
+    pub loaded_save: bool,
+    /// Those scripts gave while this game was a co-op guest in the host's world.
+    pub as_guest: bool,
+}
+
 impl Game<'_> {
     /// The achievements to unlock since the last call (docs/spec-notes/steam-achievements.md
-    /// §4): those scripts gave, and with `with_loaded` those the loaded save already held. The
-    /// save's are handed over once either way: taken without `with_loaded`, they are dropped
-    /// (§4.4: a loaded save gives nothing by default).
-    pub fn take_achievements(&mut self, with_loaded: bool) -> Vec<i32> {
+    /// §4): those scripts gave in the player's own game, and, as `sources` asks, those the
+    /// loaded save already held and those given while a co-op guest. Each kind is handed over
+    /// once either way: one not asked for is dropped, not kept for later (§4.4, §4.10).
+    pub fn take_achievements(&mut self, sources: AchievementSources) -> Vec<i32> {
         let loaded = std::mem::take(&mut self.achievements_loaded);
+        let guest = std::mem::take(&mut self.achievements_guest);
         let given = std::mem::take(&mut self.achievements_out);
-        if with_loaded {
-            loaded.into_iter().chain(given).collect()
-        } else {
-            given
-        }
+        let loaded = if sources.loaded_save { loaded } else { Vec::new() };
+        let guest = if sources.as_guest { guest } else { Vec::new() };
+        loaded.into_iter().chain(guest).chain(given).collect()
     }
 }
 

@@ -8,8 +8,9 @@
 //!   linked), only from beside `nvforever.exe` and only signed by Valve, starts the Steam API
 //!   as app 22380 and unlocks; every Steam call is made there (§3, §4.1, §4.2, §4.8, §4.9). With no library, no Steam or an account without the game,
 //!   it logs one line and ends; nothing else happens for the rest of the run.
-//! - Two rows of the settings page: the feature on or off, and whether a loaded save's
-//!   achievements go too (off: only those earned after the load, §4.4).
+//! - Three rows of the settings page: the feature on or off, whether a loaded save's
+//!   achievements go too (off: only those earned after the load, §4.4), and whether those
+//!   given while a co-op guest in another player's world go (off, §4.10).
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -24,6 +25,8 @@ use nvf_play::settings::{add_setting, Setting};
 pub const SETTING_KEY: &str = "steam-achievements";
 /// The row that also sends a loaded save's achievements.
 pub const FROM_SAVES_KEY: &str = "steam-achievements-from-saves";
+/// The row that also sends those given while a co-op guest.
+pub const AS_GUEST_KEY: &str = "steam-achievements-as-guest";
 /// `0`: never in this run; `1`: also in a `--data` run (§4.7).
 pub const ENV: &str = "NVF_STEAM_ACHIEVEMENTS";
 /// Fallout: New Vegas on Steam (spec §2; `fnv_install::steam`).
@@ -79,6 +82,7 @@ pub fn set_app_env() {
 pub struct SteamAchievements {
     pub on: bool,
     pub from_saves: bool,
+    pub as_guest: bool,
     /// Why this run never sends ([`forced_off`]), logged once.
     off: Option<&'static str>,
     told_off: bool,
@@ -99,7 +103,7 @@ enum Link {
 
 impl SteamAchievements {
     fn new(off: Option<&'static str>, dirs: Vec<PathBuf>) -> Self {
-        SteamAchievements { on: true, from_saves: false, off, told_off: false, link: Link::Idle, sent: BTreeSet::new(), unknown: BTreeSet::new(), dirs }
+        SteamAchievements { on: true, from_saves: false, as_guest: false, off, told_off: false, link: Link::Idle, sent: BTreeSet::new(), unknown: BTreeSet::new(), dirs }
     }
 
     /// The names to unlock among `ids`: on, allowed, known to Steam and not sent before.
@@ -192,18 +196,34 @@ pub fn add(app: &mut App, developer_data: bool) {
             slider: None,
         },
     );
+    add_setting(
+        app,
+        Setting {
+            key: AS_GUEST_KEY,
+            group: "Gameplay",
+            label: "Achievements as a co-op guest",
+            note: "On: what you earn in another player's co-op world also unlocks on Steam. That world is the host's: turn on only with hosts you trust.",
+            switches: "",
+            get: |w| w.resource::<SteamAchievements>().as_guest,
+            set: |w, on| w.resource_mut::<SteamAchievements>().as_guest = on,
+            slider: None,
+        },
+    );
     app.add_systems(Update, hand_over);
 }
 
 /// Take what the game gave this frame (dropped while the feature is off) and send the new.
 fn hand_over(mut steam: ResMut<SteamAchievements>, script: Option<ResMut<ScriptState>>) {
     let Some(mut script) = script else { return };
-    let pending = script.rt.as_ref().is_some_and(|rt| !rt.game.achievements_out.is_empty() || !rt.game.achievements_loaded.is_empty());
+    let pending = script.rt.as_ref().is_some_and(|rt| {
+        let g = &rt.game;
+        !g.achievements_out.is_empty() || !g.achievements_loaded.is_empty() || !g.achievements_guest.is_empty()
+    });
     if !pending {
         return;
     }
     let Some(rt) = script.rt.as_mut() else { return };
-    let ids = rt.game.take_achievements(steam.on && steam.from_saves);
+    let ids = rt.game.take_achievements(fnv_game::AchievementSources { loaded_save: steam.on && steam.from_saves, as_guest: steam.on && steam.as_guest });
     let names = steam.admit(ids);
     steam.send(names);
 }

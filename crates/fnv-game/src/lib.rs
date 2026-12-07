@@ -289,6 +289,7 @@ pub mod weather;
 pub mod zones;
 
 pub use data::GameData;
+pub use functions::player::AchievementSources;
 pub use game::{Game, GameConfig, InstKey};
 
 mod texture_filter;

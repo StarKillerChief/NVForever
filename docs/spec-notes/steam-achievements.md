@@ -168,10 +168,13 @@ Fábio's decisions for this feature (the owner of this fork, 2026-12-07):
    15 seconds; with none by then it gives up for the run [hypothesis: an older library
    needs the stats received before `SetAchievement`; the 15 s is a margin, not a measured
    time].
-10. **Never from a co-op guest's game.** While this game is a guest
+10. **A co-op guest's only when the player turns it on.** While this game is a guest
     (`Game::coop_guest`), the world and the scripts it runs are the host's
-    (`crates/fnv-game/src/coop_story.rs`), and a host can change them; numbers its scripts
-    give are kept in the game (`player.achievements`) but not queued for Steam. The host's
+    (`crates/fnv-game/src/coop_story.rs`), and a host can change them. Numbers its scripts
+    give are kept in the game (`player.achievements`) and queued apart
+    (`Game::achievements_guest`); they go to Steam only with the setting *Achievements as a
+    co-op guest* on (off by default, "turn on only with hosts you trust" [design: Fábio,
+    2026-12-07]); otherwise they are dropped when taken, as a loaded save's are. The host's
     own game sends what its scripts give, guests' actions in its world included: that is
     the host's play.
 
@@ -194,6 +197,6 @@ Fábio's decisions for this feature (the owner of this fork, 2026-12-07):
   checked, as for the NGX files). Placing one needs write access to `nvforever.exe`'s own
   folder, which already lets one replace the program; mods are installed elsewhere.
 - Co-op messages never name an achievement: no message type carries one, and a guest's game
-  queues none (§4.10). A host's save or world reaching a guest does not go through
+  sends none unless its player turned that on (§4.10). A host's save or world reaching a guest does not go through
   `Game::restore`, so it sets no loaded achievements either [documented: NVForever's own code, `PendingGame`
   is made only from a save file the player loads, `engine/nvf-play/src/save.rs`].

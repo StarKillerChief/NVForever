@@ -2,10 +2,13 @@
 //! kept apart (docs/spec-notes/steam-achievements.md §4).
 use crate::common::*;
 use crate::game::{GameConfig, GameSnapshot, RunCtx};
-use crate::{Game, GameData};
+use crate::{AchievementSources, Game, GameData};
 use fnv_esm::{LoadOrder, Plugin, Schema};
 use fnv_script::FunctionTable;
 use fnv_sim::{FormId, FormStore, RefTable, SimConfig, World};
+
+const OWN: AchievementSources = AchievementSources { loaded_save: false, as_guest: false };
+const ALL: AchievementSources = AchievementSources { loaded_save: true, as_guest: true };
 
 struct Fixture {
     data: GameData,
@@ -46,12 +49,12 @@ fn reload<'a>(f: &'a Fixture, g: &Game<'_>) -> Game<'a> {
 fn every_call_is_handed_over_once() {
     let f = fixture();
     let mut g = game(&f);
-    assert!(g.take_achievements(true).is_empty(), "a new game holds none");
+    assert!(g.take_achievements(ALL).is_empty(), "a new game holds none");
     run(&mut g, "AddAchievement 4\nAddAchievement 31\nAddAchievement 4");
-    assert_eq!(g.take_achievements(false), [4, 31], "a number given twice in a frame goes once");
+    assert_eq!(g.take_achievements(OWN), [4, 31], "a number given twice in a frame goes once");
     run(&mut g, "AddAchievement 4");
-    assert_eq!(g.take_achievements(false), [4], "and again after it was taken: the engine sends it once per run");
-    assert!(g.take_achievements(false).is_empty());
+    assert_eq!(g.take_achievements(OWN), [4], "and again after it was taken: the engine sends it once per run");
+    assert!(g.take_achievements(OWN).is_empty());
     assert_eq!(g.player.achievements.iter().copied().collect::<Vec<_>>(), [4, 31]);
 }
 
@@ -62,19 +65,26 @@ fn coop_replay_gives_none() {
     g.coop_replaying = true;
     run(&mut g, "AddAchievement 7");
     g.coop_replaying = false;
-    assert!(g.take_achievements(true).is_empty());
+    assert!(g.take_achievements(ALL).is_empty());
     assert!(g.player.achievements.is_empty());
 }
 
 #[test]
-fn a_coop_guest_gives_none() {
+fn a_coop_guest_gives_only_when_asked() {
     // The host's world and scripts: a host could make them give anything (§4.10).
     let f = fixture();
     let mut g = game(&f);
     g.coop_guest = true;
     run(&mut g, "AddAchievement 31");
-    assert!(g.take_achievements(true).is_empty());
+    assert!(g.take_achievements(OWN).is_empty(), "off by default");
     assert!(g.player.achievements.contains(&31), "still recorded in the game");
+    run(&mut g, "AddAchievement 32
+AddAchievement 32");
+    g.coop_guest = false;
+    run(&mut g, "AddAchievement 4");
+    let as_guest = AchievementSources { as_guest: true, ..OWN };
+    assert_eq!(g.take_achievements(as_guest), [32, 4], "asked: the guest's, once, then the own");
+    assert!(g.take_achievements(ALL).is_empty(), "dropped or taken once, not kept for later");
 }
 
 #[test]
@@ -84,13 +94,13 @@ fn a_loaded_save_gives_nothing_unless_asked() {
     run(&mut g, "AddAchievement 1\nAddAchievement 51");
     // What was not taken before the save is not in it: the outbox is not saved.
     let mut back = reload(&f, &g);
-    assert!(back.take_achievements(false).is_empty(), "by default the save's own are dropped");
+    assert!(back.take_achievements(OWN).is_empty(), "by default the save's own are dropped");
     run(&mut back, "AddAchievement 2");
-    assert_eq!(back.take_achievements(true), [2], "dropped once, not held for later");
+    assert_eq!(back.take_achievements(ALL), [2], "dropped once, not held for later");
     assert_eq!(back.player.achievements.iter().copied().collect::<Vec<_>>(), [1, 2, 51]);
 
     let mut again = reload(&f, &g);
     run(&mut again, "AddAchievement 2");
-    assert_eq!(again.take_achievements(true), [1, 51, 2], "opted in: the save's, then the new");
-    assert!(again.take_achievements(true).is_empty());
+    assert_eq!(again.take_achievements(ALL), [1, 51, 2], "opted in: the save's, then the new");
+    assert!(again.take_achievements(ALL).is_empty());
 }

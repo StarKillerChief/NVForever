@@ -529,6 +529,7 @@ mod shared_table_tests {
         ("reports-delete", "Reports"),
         ("steam-achievements", "Gameplay"),
         ("steam-achievements-from-saves", "Gameplay"),
+        ("steam-achievements-as-guest", "Gameplay"),
         ("coop", "Gameplay"),
         ("name-tags", "Gameplay"),
         ("name-tag-near", "Gameplay"),

@@ -390,6 +390,15 @@ Android-specific rows and HUD compatibility are documented in [the Android setti
 - More: docs/spec-notes/steam-achievements.md §4.4
 - Registered in `engine/nvforever/src/steam_achievements.rs`
 
+### `steam-achievements-as-guest`: Achievements as a co-op guest
+
+- On the page: On: what you earn in another player's co-op world also unlocks on Steam. That
+  world is the host's: turn on only with hosts you trust.
+- Off by default: a guest's game runs the host's world and scripts, which a host can change,
+  so a stranger's world could unlock yours [design]. Greyed while Steam achievements is off.
+- More: docs/spec-notes/steam-achievements.md §4.10
+- Registered in `engine/nvforever/src/steam_achievements.rs`
+
 ## Gameplay › Co-op
 
 ### `coop`: Co-op

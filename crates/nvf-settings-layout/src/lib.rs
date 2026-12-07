@@ -172,8 +172,8 @@ pub const SECTIONS: &[Section] = &[
     section("Gameplay", Some("Combat"), &["localized-dt-dr"]),
     section("Gameplay", Some("Menus"), &["quantity-select-short-keys"]),
     section("Gameplay", Some("Bug Reports"), &["send-reports", "reports-delete"]),
-    // docs/spec-notes/steam-achievements.md §4: the switch, then the loaded saves' row it needs.
-    section("Gameplay", Some("Steam Achievements"), &["steam-achievements", "steam-achievements-from-saves"]),
+    // docs/spec-notes/steam-achievements.md §4: the switch, then the rows that need it.
+    section("Gameplay", Some("Steam Achievements"), &["steam-achievements", "steam-achievements-from-saves", "steam-achievements-as-guest"]),
     // Co-op: its switch, its networking (docs/design/coop-networking.md §10), then what only
     // a co-op game uses: the name tags (their switch first, its two distances right after),
     // then who may hurt an NPC in a conversation. Those last are greyed while the Co-op switch
@@ -1089,6 +1089,7 @@ pub const NEEDS: &[(&str, &str, &str)] = &[
     ("name-tag-far", "name-tags", "Needs Player name tags."),
     ("split-layout", "coop", "Needs Co-op."),
     ("steam-achievements-from-saves", "steam-achievements", "Needs Steam achievements."),
+    ("steam-achievements-as-guest", "steam-achievements", "Needs Steam achievements."),
     ("volume-music", "music", "Needs Play Music."),
     ("volume-voice", "voice", "Needs Dialogue Voice."),
     ("crosshair-style", "dynamic-crosshair", "Needs Dynamic Crosshair."),
