@@ -196,7 +196,29 @@ Fábio's decisions for this feature (the owner of this fork, 2026-12-07):
   passes it, an old build too (no version, name or hash is pinned, and no revocation is
   checked, as for the NGX files). Placing one needs write access to `nvforever.exe`'s own
   folder, which already lets one replace the program; mods are installed elsewhere.
+- The run log's foreign-module line (`foreign_modules.rs`) leaves out only the library this
+  feature loaded after its check, by its full path, while it is loaded [design]. A file of
+  that name that was refused, or loaded some other way, is still named. The line is for
+  crash reports; it is not what keeps a renamed library out (the signer check is).
 - Co-op messages never name an achievement: no message type carries one, and a guest's game
   sends none unless its player turned that on (§4.10). A host's save or world reaching a guest does not go through
   `Game::restore`, so it sets no loaded achievements either [documented: NVForever's own code, `PendingGame`
   is made only from a save file the player loads, `engine/nvf-play/src/save.rs`].
+
+## 6. Checked in a run
+
+[observed: 2026-12-07, Windows 10, Steam client running and signed in to an account that owns
+the game and already held A31; `nvforever.exe` of this branch (commit 5e58d61df) with a
+Valve-signed `steam_api64.dll` from another installed Steam game beside it; console
+`AddAchievement 31` in play]
+
+- The run log gave, in order: the console line at 19:58:13; `steam achievements: Steam started
+  as app 22380 (SteamAPI_InitSafe, SteamAPI_SteamUserStats_v012)` at 19:58:31;
+  `steam achievements: unlocked A31` at 19:58:32.
+- So the first unlock of a run came about 18 s after the call (loading and checking the
+  library, starting the Steam API, its stats), on the worker thread; the game kept running.
+  The unlock itself followed the stats by about the 1 s gather (§4.8).
+- No notification was shown, the account already holding A31 [observed]; Steam showing one for
+  a new unlock is [documented: /doc/api/ISteamUserStats, StoreStats], not seen here.
+- The same run's foreign-module line named `steam_api64.dll` (before the change of §5 that
+  leaves out the checked library).

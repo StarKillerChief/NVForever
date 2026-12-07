@@ -12,6 +12,10 @@
 //! games load ([`STAND_INS`]) is said to stand in for it: that is how such mods get loaded
 //! [design: a proxy DLL is found in the program's folder before System32's].
 //!
+//! The Steam achievements' `steam_api64.dll` is left out only while it is the very file
+//! that feature loaded after checking its Valve signature (steam_achievements.rs
+//! `checked_library`, by full path); any other file of that name is named like the rest.
+//!
 //! Only names under the program folder are written, never the folder itself (crash.rs,
 //! Privacy). Code loaded from elsewhere (an overlay from its own install, a driver) is not
 //! listed here; the crash lines name it when a crash is in it (crash.rs `KNOWN_OVERLAYS`).
@@ -79,6 +83,14 @@ pub fn foreign(dir: &Path, paths: &[std::path::PathBuf]) -> Vec<String> {
         .collect()
 }
 
+/// `paths` without `checked`, the one library a feature loaded after checking its
+/// signature (module notes); paths compared whole, case ignored.
+pub fn without(paths: Vec<std::path::PathBuf>, checked: Option<&Path>) -> Vec<std::path::PathBuf> {
+    let Some(c) = checked else { return paths };
+    let c = c.to_string_lossy();
+    paths.into_iter().filter(|p| !p.to_string_lossy().eq_ignore_ascii_case(&c)).collect()
+}
+
 /// The run log's line for newly seen foreign modules.
 pub fn line(names: &[String]) -> String {
     let shown = names.iter().take(LIST_AT_MOST).cloned().collect::<Vec<_>>().join(", ");
@@ -94,7 +106,8 @@ fn watch(time: Res<Time<Real>>, mut next: Local<f32>, mut seen: Local<HashSet<St
     }
     *next = now + EVERY;
     let Some(dir) = std::env::current_exe().ok().and_then(|e| Some(e.parent()?.to_path_buf())) else { return };
-    let new: Vec<String> = foreign(&dir, &loaded()).into_iter().filter(|n| seen.insert(n.clone())).collect();
+    let paths = without(loaded(), crate::steam_achievements::checked_library().as_deref());
+    let new: Vec<String> = foreign(&dir, &paths).into_iter().filter(|n| seen.insert(n.clone())).collect();
     if !new.is_empty() {
         warn!("{}", line(&new));
     }
@@ -145,6 +158,17 @@ mod tests {
         for n in ["dxgi.dll", "MochizukiNrRuntime.dll", "amd_fidelityfx_upscaler_dx12.dll", "libxess.dll"] {
             assert!(!ours(n), "{n}");
         }
+    }
+
+    #[test]
+    fn only_the_checked_steam_library_is_left_out() {
+        let dir = PathBuf::from(r"C:\Games\NVForever");
+        let paths = || vec![PathBuf::from(r"C:\Games\NVForever\steam_api64.dll"), PathBuf::from(r"C:\Games\NVForever\mods\steam_api64.dll")];
+        // Nothing checked: both named, like any foreign file.
+        assert_eq!(foreign(&dir, &without(paths(), None)), ["steam_api64.dll", r"mods\steam_api64.dll"]);
+        // The checked one (case ignored) is left out; another of the same name is not.
+        let checked = PathBuf::from(r"c:\games\nvforever\STEAM_API64.dll");
+        assert_eq!(foreign(&dir, &without(paths(), Some(&checked))), [r"mods\steam_api64.dll"]);
     }
 
     #[test]

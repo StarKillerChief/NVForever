@@ -233,6 +233,25 @@ const STATS_WAIT: Duration = Duration::from_secs(15);
 /// How long it gathers unlocks before one `StoreStats` (§4.8) [design].
 const GATHER: Duration = Duration::from_secs(1);
 /// How often it pumps `RunCallbacks` [documented: ">10Hz", spec §3].
+/// The library this run loaded after its Valve signature was checked, from just before
+/// Windows loads it until it is freed. The run log's foreign-module line leaves out only
+/// this file (foreign_modules.rs): another file of the same name, or one loaded some other
+/// way, is still named [design: the line is for reports; it is not what keeps a renamed
+/// DLL out, the signature check is].
+static CHECKED: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
+
+/// The library loaded after its signature check ([`CHECKED`]), while loaded.
+pub fn checked_library() -> Option<PathBuf> {
+    CHECKED.lock().ok()?.clone()
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+fn set_checked(path: Option<&Path>) {
+    if let Ok(mut c) = CHECKED.lock() {
+        *c = path.map(Path::to_path_buf);
+    }
+}
+
 const TICK: Duration = Duration::from_millis(100);
 
 fn worker(rx: Receiver<String>, dirs: &[PathBuf]) {
@@ -335,10 +354,13 @@ mod ffi {
                 let file = nvf_dlss_files::open_shared_read(path).map_err(|e| format!("{} could not be opened for its check ({e})", path.display()))?;
                 nvf_dlss_files::security::check_steam_api(path, &file).map_err(|e| format!("{} was refused: {e}", path.display()))?;
                 let wide: Vec<u16> = path.as_os_str().encode_wide().chain([0]).collect();
+                // Before loading, so the foreign-module line never sees it loaded but unnamed.
+                super::super::set_checked(Some(path));
                 // SAFETY: a NUL-terminated full path to a file Windows verified as signed by
                 // Valve, held open; loading runs its initialiser.
                 let handle = unsafe { LoadLibraryExW(wide.as_ptr(), std::ptr::null_mut(), LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32) };
                 if handle.is_null() {
+                    super::super::set_checked(None);
                     return Err(format!("{} could not be loaded ({})", path.display(), std::io::Error::last_os_error()));
                 }
                 let module = Module { handle, _checked: file };
@@ -371,6 +393,7 @@ mod ffi {
             fn drop(&mut self) {
                 // SAFETY: the handle LoadLibraryExW gave, freed once.
                 unsafe { FreeLibrary(self.handle) };
+                super::super::set_checked(None);
             }
         }
     }
