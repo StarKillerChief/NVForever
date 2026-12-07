@@ -370,6 +370,26 @@ Android-specific rows and HUD compatibility are documented in [the Android setti
 - More: docs/design/player-reports.md
 - Registered in `engine/nvforever/src/reports/delete.rs`
 
+## Gameplay › Steam Achievements
+
+### `steam-achievements`: Steam achievements
+
+- On the page: On: an achievement the game gives is unlocked on your Steam account, while
+  Steam runs and steam_api64.dll is beside NVForever. Off: none are sent.
+- On by default; kept in `NVForever.ini` `[Settings]`. Never sends from a test or `--data`
+  run, nor for player 2 of split screen [design].
+- More: docs/spec-notes/steam-achievements.md
+- Registered in `engine/nvforever/src/steam_achievements.rs`
+
+### `steam-achievements-from-saves`: Unlock a loaded save's achievements
+
+- On the page: On: loading a save also unlocks on Steam the achievements it already holds.
+  Off: only those earned after the load.
+- Off by default, so another player's save never unlocks yours [design]. Greyed while Steam
+  achievements is off.
+- More: docs/spec-notes/steam-achievements.md §4.4
+- Registered in `engine/nvforever/src/steam_achievements.rs`
+
 ## Gameplay › Co-op
 
 ### `coop`: Co-op

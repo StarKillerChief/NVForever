@@ -1373,7 +1373,7 @@ may override NVForever tweak settings and load-order GMSTs at startup beneath
 | `bAutoReadNotes` | unsure, skipped |  | 3 | needs another mod (Book Menu Restored) |
 | `bContinueGameHotkey` | n/a |  |  | a mod-author debug key |
 | `bDialogMenuDebugging` | n/a |  |  | a mod-author debug print |
-| `bDisableAchievements` | n/a |  |  | NVForever has no achievements |
+| `bDisableAchievements` | n/a |  |  | NVForever's own Steam Achievements rows (spec-notes/steam-achievements.md) |
 | `bInvalidBSFadeNodePrints` | n/a |  |  | the plugin's own warning |
 | `bNoPipboyOnAltTab` | n/a |  |  | the original's alt-tab handling |
 | `bPrintErrorsToConsole` | n/a |  | 5 | the original's error log |

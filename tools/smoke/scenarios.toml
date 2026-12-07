@@ -241,6 +241,20 @@ name = "workflow permissions and pins"
 paths = [".github/workflows/", "tools/release/"]
 cmd = ["python", "-m", "unittest", "discover", "-s", "tools/release/tests"]
 
+[[scenario]]
+name = "steam-achievements-never-from-tests"
+source = "docs/spec-notes/steam-achievements.md §4.7: a run a test aid drives never sends achievements to Steam [design]"
+note = "AddAchievement from the console in a test-aid run: the number is taken from the game and dropped, with one line saying why; Steam's library is never looked for"
+areas = ["scripts"]
+paths = ["engine/nvforever/src/steam_achievements.rs", "crates/fnv-game/src/functions/player.rs"]
+env = { NVF_PLAY_TEST_CONSOLE = "4:AddAchievement 1;4.2:AddAchievement 99;4.4:close" }
+args = ["--cell", "Goodsprings", "--play", "--pos=-68375,4800,8700", "--no-messages"]
+run_seconds = 12
+expect = [
+  { text = "steam achievements: off (a test aid drives this run)", count = 1, label = "the test run says once why it sends nothing" },
+  { re = 'steam achievements: (Steam started|unlocked|no steam_api64)', count = 0, label = "Steam is never started" },
+]
+
 # ------------------------------------------------------------------ renderer, sky, image space
 
 [[scenario]]

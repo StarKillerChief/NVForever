@@ -527,6 +527,8 @@ mod shared_table_tests {
         ("terrain-wireframe", "Debug"),
         ("send-reports", "Reports"),
         ("reports-delete", "Reports"),
+        ("steam-achievements", "Gameplay"),
+        ("steam-achievements-from-saves", "Gameplay"),
         ("coop", "Gameplay"),
         ("name-tags", "Gameplay"),
         ("name-tag-near", "Gameplay"),

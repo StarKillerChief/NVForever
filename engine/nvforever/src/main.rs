@@ -252,6 +252,7 @@ mod sky;
 mod solid_cores;
 mod night_sky;
 mod start_times;
+mod steam_achievements;
 mod sun_visibility;
 mod weather_fx;
 #[cfg(any(test, debug_assertions, feature = "dev-aids"))]
@@ -1436,6 +1437,8 @@ fn run_with_args(line: Vec<String>) -> AppExit {
             eprintln!("setup: controller mappings from {}", db.display());
         }
     }
+    // Before any thread starts: the app ID the Steam API starts as (steam_achievements.rs).
+    steam_achievements::set_app_env();
     if !args.benchmark_compare.is_empty() {
         return benchmark::exit_status(benchmark::compare(&args.benchmark_compare));
     }
@@ -2622,6 +2625,7 @@ fn run_with_args(line: Vec<String>) -> AppExit {
     .add_plugins(start_times::StartTimesPlugin);
     // Android keeps local crash logs but exposes neither player-report collection nor its form.
     if !cfg!(target_os = "android") {
+        steam_achievements::add(&mut app, developer_data);
         app.add_plugins(reports::ReportsPlugin { plugins: args.plugins.clone(), data: args.data().to_path_buf(), mo2: fnv_install::mo2::usvfs_loaded(), mo2_folders: report_mo2_folders(&args), handoff: args.handoff.is_some(), start_kind: if args.load.is_some() { "save_load" } else { "new_game" } });
     }
     app.add_systems(Last, (crash::note_place, crash::test_device_lost, events_log::note_context, stray_commands::report, stall_watch::frame))

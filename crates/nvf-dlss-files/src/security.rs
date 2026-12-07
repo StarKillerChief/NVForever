@@ -275,6 +275,33 @@ pub fn check_ngx(path: &Path, file: &File) -> Result<(), String> {
     Ok(())
 }
 
+/// The subject common names of the certificates Valve signs Steam's `steam_api64.dll` with
+/// [observed: 2026-12-07, PowerShell `Get-AuthenticodeSignature` on the copies five installed
+/// Steam games ship, all `Valid`: "Valve Corp." (Barony 08.33.09.23, Amnesia: The Dark Descent
+/// 08.02.21.95) and "Valve" (NieR:Automata 03.75.32.07, LEGO Worlds 02.89.45.04, Dark Souls II
+/// 01.68.08.89)] (docs/spec-notes/steam-achievements.md §4.1).
+pub const STEAM_API_SIGNERS: [&str; 2] = ["Valve Corp.", "Valve"];
+
+/// Steam's `steam_api64.dll` checked before it is loaded (docs/spec-notes/steam-achievements.md
+/// §4.1): as [`check_ngx`], Windows' check of its primary signature through `file`, a handle
+/// [`crate::open_shared_read`] opened on it and kept open while it loads, and that signature's
+/// signer named one of [`STEAM_API_SIGNERS`], exactly. `path` is the same file's full path.
+pub fn check_steam_api(path: &Path, file: &File) -> Result<(), String> {
+    let path_w = wide(path.as_os_str());
+    let wintrust = system_library("wintrust.dll").ok_or("wintrust.dll did not load")?;
+    // SAFETY: windows-sys's signature of `WinVerifyTrust`.
+    let verify: WinVerifyTrust = unsafe { get_proc(wintrust, c"WinVerifyTrust") }.ok_or("wintrust.dll has no WinVerifyTrust")?;
+    let primary = verify_primary(verify, &path_w, file);
+    if primary.status != 0 {
+        return Err(format!("Windows did not verify its signature (WinVerifyTrust 0x{:08x})", primary.status as u32));
+    }
+    let signer = signer_common_name(&path_w).ok_or("its signer's certificate or its common name could not be read")?;
+    if !STEAM_API_SIGNERS.contains(&signer.as_str()) {
+        return Err(format!("its signature is valid, but its signer is \"{signer}\", not Valve"));
+    }
+    Ok(())
+}
+
 /// Verify AMD's primary signature offline, and read the leaf certificate from the same
 /// WinTrust state. SDK artifact verification on 2026-11-29 found the AMD leaf certificate
 /// on both signed Vulkan binaries from the FidelityFX SDK v2.4.0 release.

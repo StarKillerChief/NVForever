@@ -387,11 +387,11 @@ fn safe_value(value: &str) -> bool {
 }
 
 fn allowed_row(key: &str) -> bool {
-    // Android has no player-report controls. Desktop controls and in-game
+    // Android has no player-report controls, nor Steam achievements. Desktop controls and in-game
     // actions do not represent editable Android INI settings. Split screen
     // (`split-layout`) shares a desktop screen between two windows: desktop only.
     !matches!(key, "monitor" | "resolution" | "borderless" | "split-layout" | "dlss-model" | "frame-generation-frames"
-        | "send-reports" | "reports-delete" | "touch-layout-editor-v1" | "touch-practice-v1"
+        | "send-reports" | "reports-delete" | "steam-achievements" | "steam-achievements-from-saves" | "touch-layout-editor-v1" | "touch-practice-v1"
         | "touch-tray-editor-v1" | "mobile-thermal-status")
 }
 
