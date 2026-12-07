@@ -48,7 +48,9 @@ fn every_call_is_handed_over_once() {
     let mut g = game(&f);
     assert!(g.take_achievements(true).is_empty(), "a new game holds none");
     run(&mut g, "AddAchievement 4\nAddAchievement 31\nAddAchievement 4");
-    assert_eq!(g.take_achievements(false), [4, 31, 4]);
+    assert_eq!(g.take_achievements(false), [4, 31], "a number given twice in a frame goes once");
+    run(&mut g, "AddAchievement 4");
+    assert_eq!(g.take_achievements(false), [4], "and again after it was taken: the engine sends it once per run");
     assert!(g.take_achievements(false).is_empty());
     assert_eq!(g.player.achievements.iter().copied().collect::<Vec<_>>(), [4, 31]);
 }
@@ -62,6 +64,17 @@ fn coop_replay_gives_none() {
     g.coop_replaying = false;
     assert!(g.take_achievements(true).is_empty());
     assert!(g.player.achievements.is_empty());
+}
+
+#[test]
+fn a_coop_guest_gives_none() {
+    // The host's world and scripts: a host could make them give anything (§4.10).
+    let f = fixture();
+    let mut g = game(&f);
+    g.coop_guest = true;
+    run(&mut g, "AddAchievement 31");
+    assert!(g.take_achievements(true).is_empty());
+    assert!(g.player.achievements.contains(&31), "still recorded in the game");
 }
 
 #[test]

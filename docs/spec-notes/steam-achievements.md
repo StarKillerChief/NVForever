@@ -125,17 +125,26 @@ Sources: [documented: partner.steamgames.com/doc/api/steam_api,
 
 Fábio's decisions for this feature (the owner of this fork, 2026-12-07):
 
-1. **Run-time library, never linked.** The engine looks for `steam_api64.dll` beside
-   `nvforever.exe`, then in NVForever's home folder (`Documents\My Games\NVForever`). It is
-   loaded with `libloading` the first time an achievement is to be sent. No library, no
-   Steam running, an account without the game, or a library without the entry points of §3:
-   one line in the log and nothing else, for the rest of the run. NVForever ships no Steam
-   library.
+1. **Run-time library, never linked, and only Valve's.** The engine looks for
+   `steam_api64.dll` beside `nvforever.exe` only: never in NVForever's home folder
+   (`Documents\My Games\NVForever`), where mods and mod managers write, nor through the
+   Windows search path. The first time an achievement is to be sent it opens the file so no
+   one can write, rename or delete it while it is checked and loaded
+   (`nvf_dlss_files::open_shared_read`, as for the DLSS files), has Windows verify its
+   Authenticode signature (`WinVerifyTrust`) and requires the signer's common name to be one
+   Valve's copies carry, "Valve Corp." or "Valve" [observed: 2026-12-07,
+   `Get-AuthenticodeSignature` on five installed games' copies, all valid:
+   `nvf_dlss_files::security::STEAM_API_SIGNERS`], then loads it by full path with its own
+   dependencies searched only in its folder and System32 (`LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR |
+   LOAD_LIBRARY_SEARCH_SYSTEM32`). No library, a refused one, no Steam running, an account
+   without the game, or a library without the entry points of §3: one line in the log and
+   nothing else, for the rest of the run. NVForever ships no Steam library.
 2. **Off the main thread.** The first achievement starts one worker thread; Init, the
    interface calls, `RunCallbacks` (every 100 ms while it lives) and `Shutdown` all run on
    it. The frame only moves numbers from the game to a channel: a vector `take` each frame.
 3. **What is sent.** Every `AddAchievement` a script runs after the game starts or a save is
-   loaded, once per run per number (the worker keeps the set sent). Calls while co-op replays
+   loaded, once per run per number (the game queues a number once until the engine takes
+   it; the engine keeps the set sent). Calls while co-op replays
    claimed stages stay muted, as the rest of that replay's rewards
    (docs/design/coop-shared-progress.md §3.5).
 4. **A loaded save gives nothing by default.** The achievements a save already holds
@@ -159,3 +168,32 @@ Fábio's decisions for this feature (the owner of this fork, 2026-12-07):
    15 seconds; with none by then it gives up for the run [hypothesis: an older library
    needs the stats received before `SetAchievement`; the 15 s is a margin, not a measured
    time].
+10. **Never from a co-op guest's game.** While this game is a guest
+    (`Game::coop_guest`), the world and the scripts it runs are the host's
+    (`crates/fnv-game/src/coop_story.rs`), and a host can change them; numbers its scripts
+    give are kept in the game (`player.achievements`) but not queued for Steam. The host's
+    own game sends what its scripts give, guests' actions in its world included: that is
+    the host's play.
+
+## 5. What reaches the Steam calls [design]
+
+- Only names the engine builds itself: `A` and a number 1..=75 (§2). No text from a
+  script, a save, a mod or a co-op peer is passed to Steam. Other numbers are logged once
+  each and dropped.
+- At most 75 names a run reach the worker (each once), so a script or mod giving numbers
+  in a loop cannot flood Steam or the channel; `StoreStats` runs once per batch.
+- A null interface pointer, a missing export or a failed Init ends the worker before any
+  interface call. Init's error text is read within its 1024-byte buffer whether or not it
+  ends with a NUL.
+- Steam closed, restarted or signed in to another account after Init: `SetAchievement` and
+  `StoreStats` then fail and are logged ("Steam refused A…", "StoreStats failed"); nothing is
+  retried and the game goes on [hypothesis: what Steam does on an account switch mid-run is
+  not observed]. The worker does not start Steam again in that run.
+- What the signer check leaves open: any Valve-signed library renamed `steam_api64.dll`
+  passes it, an old build too (no version, name or hash is pinned, and no revocation is
+  checked, as for the NGX files). Placing one needs write access to `nvforever.exe`'s own
+  folder, which already lets one replace the program; mods are installed elsewhere.
+- Co-op messages never name an achievement: no message type carries one, and a guest's game
+  queues none (§4.10). A host's save or world reaching a guest does not go through
+  `Game::restore`, so it sets no loaded achievements either [documented: NVForever's own code, `PendingGame`
+  is made only from a save file the player loads, `engine/nvf-play/src/save.rs`].

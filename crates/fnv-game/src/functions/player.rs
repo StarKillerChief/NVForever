@@ -168,9 +168,12 @@ pub fn add_achievement(g: &mut Game, _ctx: &Ctx, a: &Args) -> Result<Value, Stri
     }
     let n = a.int(0)?;
     g.player.achievements.insert(n);
-    // For the engine to unlock on Steam (docs/spec-notes/steam-achievements.md §4.3): every
-    // call, a number given again too; the engine sends each once per run.
-    g.achievements_out.push(n);
+    // For the engine to unlock on Steam (docs/spec-notes/steam-achievements.md §4.3), each
+    // number once until the engine takes them. Not while this game is a co-op guest: the
+    // world and its scripts are the host's, which the host can change (§4.10).
+    if !g.coop_guest && !g.achievements_out.contains(&n) {
+        g.achievements_out.push(n);
+    }
     none()
 }
 
