@@ -252,7 +252,7 @@ args = ["--cell", "Goodsprings", "--play", "--pos=-68375,4800,8700", "--no-messa
 run_seconds = 12
 expect = [
   { text = "steam achievements: off (a test aid drives this run)", count = 1, label = "the test run says once why it sends nothing" },
-  { re = 'steam achievements: (Steam started|unlocked|no steam_api64)', count = 0, label = "Steam is never started" },
+  { re = 'steam achievements: (Steam started|unlocked|.*; none will be sent this run)', count = 0, label = "Steam is never started" },
 ]
 
 # ------------------------------------------------------------------ renderer, sky, image space
