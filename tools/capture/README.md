@@ -783,6 +783,19 @@ staging/collection helper, stdlib binary parser/differ, 3 declarative A/B campai
 27-assertion verifier, and offline synthetic tests (run live `con_Save` captures only
 in an isolated staging copy per §10); see [`tools/capture/nvse_cosave/README.md`](nvse_cosave/README.md).
 
+## `steam_achievements.py` — Steam's achievement list for the game (read only)
+
+Lists, through the running Steam client, the achievements Steam has for app 22380: index,
+API name and the display attributes `name`, `desc`, `hidden`
+(docs/spec-notes/steam-achievements.md §2 quotes its output). It needs a 64-bit
+`steam_api64.dll` from another installed game and Steam signed in to an account that owns
+the game. It sets `SteamAppId` for its own process only, writes no file unless `--json` is
+given, and looks up no call that changes anything (its test checks the names it looks up).
+
+```
+python tools/capture/steam_achievements.py list --dll "<another game>/steam_api64.dll" [--json out.json]
+```
+
 ## Tests
 
 ```
